@@ -1,7 +1,7 @@
 # HackSprint SG starter kit ðŸŽ„
 
 Beginner-friendly starter code for **Daytona HackSprint Singapore: End of Year Hack** (19 Dec 2026),
-hosted by AI Builders. One tiny working example per sponsor, plus a combo that joins them.
+hosted by AI Builders with NUS StartIT (NUS Computing Technopreneurship Society). One tiny working example per sponsor, plus a combo that joins them.
 
 > New to coding? Follow the steps in order. Each script is short and has comments.
 
@@ -61,5 +61,9 @@ See [IDEAS.md](IDEAS.md). Teams that use more sponsors well stand out to judges.
 - **Nosana model not found**: set `NOSANA_MODEL` to the exact model name in your Nosana dashboard.
 - **`pip` not found on Windows**: use `python -m pip install -r requirements.txt`.
 - Still stuck? Ask a mentor or the host. That's what we're here for.
+
+## Stay in the loop
+
+AI Builders: Instagram & X [@theaibuilders](https://www.instagram.com/theaibuilders/) · [LinkedIn](https://www.linkedin.com/company/theaibuilders) · [TikTok](https://www.tiktok.com/@theaibuildersdev) · [YouTube](https://www.youtube.com/@aibuildersdev) · Upcoming events: https://qr.mohdaslam.dev/r/aib-events
 
 Not official sponsor code. Check each sponsor's docs for the latest details.
