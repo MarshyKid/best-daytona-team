@@ -5,6 +5,8 @@ From the team repository root, run the local tests with step 05. They generate
 downloaded sandbox report, run `python 04_alook.py --daytona` in the activated
 environment. This replaces the local note. No messages are sent automatically.
 
+For an autonomous run, use the dashboard ID with python 04_alook.py --run RUN_ID. The note omits credentials, session IDs and screenshots.
+
 ## Start Alook
 
 On the prepared Windows laptop, use the local installation in PowerShell.

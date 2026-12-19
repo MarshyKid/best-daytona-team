@@ -1,4 +1,4 @@
-"""Check Qwen Cloud connectivity with one message. Uses provider credits."""
+"""Optional live Qwen probe. Requires QWEN_ENABLED=true and uses provider credits."""
 import sys
 from cloud import check_provider
 

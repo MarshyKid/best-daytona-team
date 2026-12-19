@@ -1,7 +1,24 @@
 """Run from this directory. Uses real provider credits only when invoked."""
 import json, sys, urllib.request
 from importlib.metadata import version
-from common import BASES, ROOT, missing, setting
+from common import BASES, ROOT, missing, qwen_enabled, setting
+
+def prepare(box, files):
+    for name in files:
+        box.fs.write_bytes('/tmp/'+name,(ROOT / name).read_bytes())
+    for cmd in [
+        'cd /tmp && python3 -m venv env && env/bin/pip install -q playwright=='+version('playwright'),
+        # Playwright's bundled Node needs libatomic before it can install Chromium.
+        'if ! python3 -c "import ctypes; ctypes.CDLL(\'libatomic.so.1\')" 2>/dev/null; then '
+        'if [ "$(id -u)" = 0 ]; then apt-get update -qq && apt-get install -y libatomic1; '
+        'else sudo -n apt-get update -qq && sudo -n apt-get install -y libatomic1; fi; fi',
+        'cd /tmp && env/bin/python -m playwright install --with-deps chromium --only-shell']:
+        print(cmd,flush=True)
+        res=box.process.run(cmd,execution_timeout=150,timeout=165)
+        if res.exit_code != 0:
+            print("Sandbox process failed",res.reason,res.exit_code)
+            raise RuntimeError("Sandbox process failed")
+
 
 def browser():
     from daytona import Daytona, DaytonaConfig
@@ -9,21 +26,10 @@ def browser():
     box=client.v2.create()
     try:
         print('Daytona sandbox',box.id,flush=True)
-        for name in ['shop.py','smoke.py','verify.py','products.json','index.html']:
-            box.fs.write_bytes('/tmp/'+name,(ROOT / name).read_bytes())
-        for cmd in [
-            'cd /tmp && python3 -m venv env && env/bin/pip install -q playwright=='+version('playwright'),
-            # Playwright's bundled Node needs libatomic before it can install Chromium.
-            'if ! python3 -c "import ctypes; ctypes.CDLL(\'libatomic.so.1\')" 2>/dev/null; then '
-            'if [ "$(id -u)" = 0 ]; then apt-get update -qq && apt-get install -y libatomic1; '
-            'else sudo -n apt-get update -qq && sudo -n apt-get install -y libatomic1; fi; fi',
-            'cd /tmp && env/bin/python -m playwright install --with-deps chromium --only-shell',
-            'cd /tmp && env/bin/python smoke.py']:
-            print(cmd,flush=True)
-            res=box.process.run(cmd,execution_timeout=150,timeout=165)
-            if res.exit_code != 0:
-                print("Sandbox process failed",res.reason,res.exit_code)
-                raise RuntimeError("Sandbox process failed")
+        prepare(box, ['shop.py','smoke.py','verify.py','products.json','index.html'])
+        res=box.process.run('cd /tmp && env/bin/python smoke.py', execution_timeout=150,timeout=165)
+        if res.exit_code != 0:
+            raise RuntimeError("Browser checks failed")
         (ROOT / 'daytona-results').mkdir(exist_ok=True)
         for name in ['latest.png','blocked.png','guest.png','silent.png','report.json']:
             data=box.fs.read_bytes('/tmp/'+name)
@@ -37,12 +43,22 @@ def browser():
         box.delete()
         print('Deleted sandbox')
 
-def probe(provider, base, prompt=None):
+def chat(provider: str, prompt: str) -> str:
+    """Return model text to the caller. No browser actions or fallback responses."""
+    if provider not in BASES:
+        raise ValueError("Unknown chat provider")
+    if provider == "QWEN" and not qwen_enabled():
+        raise RuntimeError("Qwen Cloud is disabled")
+    if missing(provider):
+        raise ValueError("Missing model or API key")
+    if not prompt.strip():
+        raise ValueError("A non-empty message is required")
+    base = setting(provider + "_BASE_URL", BASES[provider])
     key = setting(provider + "_API_KEY")
     model = setting(provider + "_MODEL")
     payload = {
         "model": model,
-        "messages": [{"role": "user", "content": prompt or "Reply with the single word ready."}],
+        "messages": [{"role": "user", "content": prompt}],
     }
     request = urllib.request.Request(
         base.rstrip("/") + "/chat/completions",
@@ -53,12 +69,26 @@ def probe(provider, base, prompt=None):
         message = json.load(response)["choices"][0]["message"]["content"]
     if not isinstance(message, str) or not message.strip():
         raise ValueError("Empty model response")
-    print(provider, "PASS: received text")
-    if prompt:
-        print(message.strip())
+    return message.strip()
+
+
+def qwen_chat(prompt: str) -> str:
+    """Backend entry point for a future TrialRun caller."""
+    return chat("QWEN", prompt)
+
+
+def active_providers(providers):
+    for provider in providers:
+        if provider == "QWEN" and not qwen_enabled():
+            print("QWEN disabled. No request sent. Live access unverified.")
+            continue
+        yield provider
 
 
 def check_provider(provider, prompt=None):
+    if provider == "QWEN" and not qwen_enabled():
+        print("QWEN disabled. No request sent. Live access unverified.")
+        return 1
     absent = missing(provider)
     if absent:
         print(f"{provider} skipped. Set {', '.join(absent)} in .env.")
@@ -67,8 +97,11 @@ def check_provider(provider, prompt=None):
         if provider == "DAYTONA":
             browser()
         else:
-            base = setting(provider + "_BASE_URL", BASES[provider])
-            probe(provider, base, prompt)
+            question = prompt or "Reply with the single word ready."
+            message = qwen_chat(question) if provider == "QWEN" else chat(provider, question)
+            print(provider, "PASS: received text")
+            if prompt:
+                print(message)
     except Exception as exc:
         status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
         print(provider, "failed", type(exc).__name__, status or "")
@@ -82,6 +115,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["browser"]:
         sys.exit(check_provider("DAYTONA"))
     if sys.argv[1:] == ["models"]:
-        results = [check_provider(provider) for provider in ("QWEN", "NOSANA")]
+        results = [check_provider(provider) for provider in active_providers(("QWEN", "NOSANA"))]
         sys.exit(max(results))
     sys.exit("Use python cloud.py browser or python cloud.py models")

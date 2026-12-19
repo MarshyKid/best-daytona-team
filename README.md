@@ -1,6 +1,52 @@
-# TrialRun | Practice kit, milestones 1 and 2
+# TrialRun | AI checkout verification
 
-Prepared before the Singapore HackSprint. Check [the event rules](https://luma.com/daytonasgdec) with the organisers before using pre-event code. Disclose any reuse. If building must start onsite, use this only for rehearsal and implement the entry there. The scripted tests are fixtures. Autonomous agents start in milestone 3.
+Does a guest receipt prove that no account was created? TrialRun puts three AI shoppers through two versions of a synthetic store and checks the actual SQLite records. Each shopper sees the page, picks one allowed control, and gets a fresh observation after every click.
+
+## Present in 30 seconds
+
+1. Open **TrialRun-demo.html** on the prepared Windows laptop. This is a self-contained recorded replay, so it works without Wi-Fi, keys or Python. The generated file stays local. See [DEMO.md](DEMO.md) for the pitch.
+2. Show the two guest receipts. Ask which customer account was created. Press **Reveal SQLite evidence**, then **Explore all journeys**.
+3. Click **Replay** or any step under a browser. Compare **Before** and **After**. Open a screenshot to inspect the original. Choose the registration or long checkout recording in the dropdown.
+
+## Run a new experiment
+
+Open the team repository root. On the prepared laptop double-click **Start-TrialRun.bat**, or run one of the following commands after setup.
+
+Windows PowerShell
+
+    .\.venv\Scripts\python.exe dashboard.py
+
+macOS / Linux
+
+    ./.venv/bin/python dashboard.py
+
+Open [Checkout lab](http://127.0.0.1:8787/). Select the checkout problem, customer, browser location and decision provider. **Run comparison** uses real provider credits. Every comparison runs both the selected variant and the standard guest flow. Use one customer with Local for a short test. Daytona needs additional startup time and downloads Chromium. Allow several minutes for all three shoppers. Leave the controller running until cleanup finishes. If interrupted, check the Daytona dashboard.
+
+The dashboard runs only on loopback. Keep it private. Use **Save replay** for a standalone HTML file that contains the selected screenshots, run metadata, model summaries and measured outcomes. Review it before sharing. To build a multi-experiment file, supply completed run IDs from the dashboard, in display order. This replaces the previous generated replay.
+
+    python dashboard.py export RUN_ID SECOND_RUN_ID
+
+A generated HTML file can be opened directly or hosted as a static page after team approval. It contains no live API controls. Do not serve the project folder, .env or raw runs directory.
+
+## What is measured
+
+| Shopper | Budget | Actions | Constraint |
+|---|---:|---:|---|
+| Alex | S$100 | 5 | Finish quickly |
+| Sarah | S$50 | 12 | Stay within budget, including delivery |
+| James | S$100 | 12 | Never register |
+
+All prefer Arc 01 and can substitute a cheaper pair. The simulated S$8 fee changes the Arc total to S$53. Drift totals S$47. The before variants test silent signup, required registration or three extra screens. The after run switches to the prepared normal guest checkout. No code is rewritten by the model.
+
+- **engine.py** runs up to three workers concurrently per phase. Nosana makes live decisions by default. Optional Qwen Cloud is disabled and unverified. A separate Nosana call reviews the final action summaries. It may use the same model as the shoppers. Its commentary can be wrong and cannot change the verdict.
+- **worker.py** starts a separate store, browser and database per session locally or inside one disposable Daytona sandbox. Only the fixed worker and store assets go to Daytona. The model receives the goal, constraints, visible text, allowed controls and prior actions. It cannot supply executable code or arbitrary destinations.
+- The worker enforces budgets, signup restrictions, repeated-action limits and timeouts. It checks the receipt, run ID, item, price, account link and actual account rows. A paid order can still be a privacy violation. A blocked flow, action limit, user stop and infrastructure failure are distinct outcomes. Missing evidence is not counted as success.
+- **dashboard.py** retains local records in the ignored runs folder. Local databases stay there. Remote databases are checked in the sandbox before deletion. The recorded screenshots and measured results are downloaded. Keep only runs you need.
+- **04_alook.py --run RUN_ID** generates a local, redacted review note for a manual team handoff. See [Alook setup](04_alook.md). No automatic messaging.
+- Run **python -m unittest -v test_trialrun**, **python test_store.py** and **python smoke.py** from the activated environment for offline regression checks. The numbered checks below remain separate from autonomous experiments.
+
+These are diagnostic examples on one controlled site, not conversion estimates. Keep this practice branch separate from the final entry until the organisers confirm [reuse rules](https://luma.com/daytonasgdec). Disclose reused code.
+
 
 ## Team workflow
 
@@ -21,7 +67,21 @@ Run all local checks from PowerShell with the first command or macOS Terminal wi
 
     ./.venv/bin/python 05_combo_code_runner.py
 
-Steps 01, 02 and 03 use sponsor credits. Adding --live to step 05 runs those checks after the local tests. It tries every configured provider and exits unsuccessfully if any check fails or is skipped. Alook review requires a separate manual handoff. Only fixed practice code is executed in Daytona.
+Steps 01, 02 and 03 use sponsor credits. Adding --live to step 05 runs those checks after the local tests. It excludes disabled Qwen and exits unsuccessfully if an enabled provider fails or lacks settings. Alook review requires a separate manual handoff. Only the fixed worker and fixture run in Daytona.
+
+### Qwen Cloud scaffold (unverified)
+
+Qwen is off by default, including in existing environments without a QWEN_ENABLED setting.
+Steps 05 with --live and cloud.py models can check the other providers independently.
+Running step 01 while disabled reports that no request was sent and exits with code 1.
+
+The backend entry point cloud.qwen_chat(prompt) returns the model reply as text.
+It raises an error when disabled or missing credentials. It never invents an answer.
+The regression checks remain scripted. Live comparisons use Nosana unless Qwen Cloud is explicitly enabled and selected.
+
+When access is available, set QWEN_API_KEY and QWEN_MODEL in your private .env,
+confirm QWEN_BASE_URL for your region, then set QWEN_ENABLED=true.
+Only then run step 01 for a live, credit-billed check. Never commit the private .env.
 
 ## Workshop resources
 
@@ -143,11 +203,11 @@ Run the appropriate check from this folder.
     .\.venv\Scripts\python.exe cloud.py models
     .\.venv\Scripts\python.exe cloud.py browser
 
-The first command checks for non-empty chat replies from both providers using the Singapore Qwen endpoint and Nosana inference. The second creates one Daytona v2 sandbox, sends only the fixture files, installs Chromium and Playwright, runs the scripted tests, downloads artifacts to daytona-results and requests deletion in a finally block. Check the dashboard after any interruption. The tested sandbox setup uses Python 3.10+, venv, apt, outbound package access and root or passwordless sudo to install libatomic1 if missing and Chromium dependencies. If installation fails, ask for the workshop browser image. The sandbox receives only the shop, catalogue, HTML, smoke tests and verifier. Local artifacts stay separate.
+The first command checks Nosana inference and, when enabled, Qwen Cloud for non-empty chat replies. The second creates one Daytona v2 sandbox, sends only the fixture files, installs Chromium and Playwright, runs the scripted tests, downloads artifacts to daytona-results and requests deletion in a finally block. Check the dashboard after any interruption. The tested sandbox setup uses Python 3.10+, venv, apt, outbound package access and root or passwordless sudo to install libatomic1 if missing and Chromium dependencies. If installation fails, ask for the workshop browser image. The sandbox receives only the shop, catalogue, HTML, smoke tests and verifier. Local artifacts stay separate.
 
 ### Verification and scope
 
-Chromium and SQLite checks passed on Windows during practice. The macOS instructions have not yet been tested on a Mac. A live Daytona sandbox passed all eight scripted journeys. Four screenshots and report.json were downloaded and sandbox deletion was confirmed. Nosana returned a response in the original practice checkout. Qwen Cloud and Alook review remain unverified. Confirm sponsor requirements and practice code eligibility with the organisers. No real payments, autonomous customers or deployment are included.
+Chromium and SQLite checks passed on Windows during practice. The macOS instructions have not yet been tested on a Mac. A live Daytona sandbox passed all eight scripted journeys. Four screenshots and report.json were downloaded and sandbox deletion was confirmed. Nosana returned a response in the original practice checkout. Qwen Cloud and Alook review remain unverified. Confirm sponsor requirements and practice code eligibility with the organisers. The autonomous dashboard uses synthetic payments and runs locally. No public deployment is included.
 
 ### References
 

@@ -5,7 +5,7 @@ import sys
 from importlib.metadata import version
 
 from playwright.sync_api import sync_playwright
-from common import ENV, REQUIRED, ROOT, missing
+from common import ENV, REQUIRED, ROOT, missing, qwen_enabled
 
 print("TrialRun practice | Python", sys.version.split()[0])
 print("Virtual environment:", sys.prefix != sys.base_prefix)
@@ -17,6 +17,9 @@ absent = [name for name in files if not (ROOT / name).is_file()]
 if absent:
     sys.exit("Missing files: " + ", ".join(absent))
 for provider in REQUIRED:
+    if provider == "QWEN" and not qwen_enabled():
+        print("QWEN disabled (unverified)")
+        continue
     fields = missing(provider)
     print(provider, "missing " + ", ".join(fields) if fields else "configured (untested)")
 if (ROOT / ".venv/node/node.exe").is_file() and (ROOT / ".venv/alook/node_modules/.bin/alook-app.cmd").is_file():

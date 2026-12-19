@@ -27,6 +27,10 @@ def setting(name, default=""):
     return default if value.startswith("paste-") or not value else value
 
 
+def qwen_enabled():
+    return setting("QWEN_ENABLED", "false").lower() == "true"
+
+
 def missing(provider):
     return [name for name in REQUIRED[provider] if not setting(name)]
 
