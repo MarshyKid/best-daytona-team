@@ -1,24 +1,32 @@
-"""Step 0: check which sponsor keys you have set. Run: python 00_check_setup.py"""
+"""Offline setup check. Never prints credentials or sends API calls."""
 import os
+import shutil
 import sys
+from importlib.metadata import version
 
-from dotenv import load_dotenv
+from playwright.sync_api import sync_playwright
+from common import ENV, REQUIRED, ROOT, missing
 
-if not os.path.exists(".env"):
-    sys.exit("No .env yet. Copy .env.example to .env and paste your keys.")
-
-load_dotenv()
-
-checks = {
-    "Qwen Cloud": ["QWEN_API_KEY"],
-    "Daytona": ["DAYTONA_API_KEY"],
-    "Nosana": ["NOSANA_API_KEY", "NOSANA_MODEL"],
-}
-
-print(f"Python {sys.version.split()[0]}")
-for sponsor, names in checks.items():
-    missing = [n for n in names if not os.getenv(n, "").strip() or os.getenv(n, "").startswith("paste-")]
-    status = "ready" if not missing else "missing " + ", ".join(missing)
-    print(f"  {sponsor:<11} {status}")
-print("  Alook       runs on your laptop: see 04_alook.md")
-print("\nFill in what is missing, then try the numbered scripts in order.")
+print("TrialRun practice | Python", sys.version.split()[0])
+print("Virtual environment:", sys.prefix != sys.base_prefix)
+print("Local .env:", ENV.is_file())
+for package in ("daytona", "playwright", "python-dotenv"):
+    print(package, version(package))
+files = ("shop.py", "products.json", "index.html", "verify.py", "test_store.py", "smoke.py")
+absent = [name for name in files if not (ROOT / name).is_file()]
+if absent:
+    sys.exit("Missing files: " + ", ".join(absent))
+for provider in REQUIRED:
+    fields = missing(provider)
+    print(provider, "missing " + ", ".join(fields) if fields else "configured (untested)")
+if (ROOT / ".venv/node/node.exe").is_file() and (ROOT / ".venv/alook/node_modules/.bin/alook-app.cmd").is_file():
+    print("Alook local CLI installed. Sign-in not checked.")
+else:
+    print("Alook:", "Node found" if shutil.which("node") else "Node missing", "- see 04_alook.md")
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        print("Local Chromium launched", browser.version)
+        browser.close()
+except Exception as exc:
+    sys.exit(f"Chromium failed ({type(exc).__name__}). Run python -m playwright install chromium --only-shell")

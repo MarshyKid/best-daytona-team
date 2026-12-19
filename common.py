@@ -1,47 +1,36 @@
-"""Shared helpers: load your .env and build clients for each sponsor.
-
-You should not need to edit this file. Put your keys in .env instead.
-"""
+"""Shared TrialRun settings. Settings are read from the root .env or process environment."""
 import os
+import subprocess
 import sys
+from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
-load_dotenv()
-
-QWEN_BASE_URL = os.getenv("QWEN_BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
-QWEN_MODEL = os.getenv("QWEN_MODEL", "qwen-plus")
-NOSANA_BASE_URL = os.getenv("NOSANA_BASE_URL", "https://inference.nosana.com/v1")
-NOSANA_MODEL = os.getenv("NOSANA_MODEL", "")
-
-
-def need(name: str) -> str:
-    """Return an env var, or stop with a friendly message if it is missing."""
-    value = os.getenv(name, "").strip()
-    if not value or value.startswith("paste-"):
-        sys.exit(f"\n[missing] {name} is not set. Open .env and paste your key after {name}=\n")
-    return value
+ROOT = Path(__file__).resolve().parent
+ENV = ROOT / ".env"
+BASES = {
+    "QWEN": "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+    "NOSANA": "https://inference.nosana.com/v1",
+}
+REQUIRED = {
+    "QWEN": ("QWEN_API_KEY", "QWEN_MODEL"),
+    "DAYTONA": ("DAYTONA_API_KEY",),
+    "NOSANA": ("NOSANA_API_KEY", "NOSANA_MODEL"),
+}
 
 
-def qwen_client():
-    from openai import OpenAI
-    return OpenAI(api_key=need("QWEN_API_KEY"), base_url=QWEN_BASE_URL)
+def setting(name, default=""):
+    value = os.getenv(name)
+    if value is None:
+        value = dotenv_values(ENV, interpolate=False).get(name)
+    value = (value or "").strip()
+    return default if value.startswith("paste-") or not value else value
 
 
-def nosana_client():
-    from openai import OpenAI
-    return OpenAI(api_key=need("NOSANA_API_KEY"), base_url=NOSANA_BASE_URL)
+def missing(provider):
+    return [name for name in REQUIRED[provider] if not setting(name)]
 
 
-def daytona_client():
-    from daytona import Daytona, DaytonaConfig
-    return Daytona(DaytonaConfig(api_key=need("DAYTONA_API_KEY")))
-
-
-def ask(client, model: str, prompt: str, system: str = "You are a helpful assistant. Be brief.") -> str:
-    """Send one chat message to any OpenAI-compatible API and return the reply text."""
-    reply = client.chat.completions.create(
-        model=model,
-        messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-    )
-    return reply.choices[0].message.content
+def run_script(name, *args):
+    """Run a fixed project entry point from the project root."""
+    return subprocess.run([sys.executable, str(ROOT / name), *args], cwd=ROOT).returncode

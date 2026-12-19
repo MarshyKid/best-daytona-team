@@ -1,25 +1,22 @@
-# Step 4 (Alook): your team of AI agents
+# Alook review for TrialRun practice
 
-Alook runs on your own laptop. You set up agents and they work together in channels,
-like a group chat for your AI team.
+From the team repository root, run the local tests with step 05. They generate
+`alook-review.md` with scripted checkout results. To rebuild the note from a
+downloaded sandbox report, run `python 04_alook.py --daytona` in the activated
+environment. This replaces the local note. No messages are sent automatically.
 
-## Start it
+## Start Alook
 
-You need Node.js 22.12 or newer (`node --version`).
+On the prepared Windows laptop, use the local installation in PowerShell.
 
-```bash
-npx @alook/app onboard
-```
+    $env:Path = "$(Resolve-Path .venv\node);$env:Path"
+    .\.venv\alook\node_modules\.bin\alook-app.cmd onboard
 
-Then open http://localhost:15210 in your browser.
+On another machine with Node.js 22.12 or newer, use `npx @alook/app@0.1.104 onboard`.
+Follow the sign-in prompts and open the address printed by the CLI.
 
-## Redeem your credits
+## Manual handoff
 
-Sign up at alook.ai and use the code from the Alook credits slide
-(1 month of the Studio plan).
-
-## Ideas for using Alook with the other sponsors
-
-- Make a **planner** agent and a **reviewer** agent. Let them split your project into tasks.
-- Ask an agent to write the Python, then run it safely with Daytona (`02_daytona_run_code.py`).
-- Use the combo script (`05_combo_code_runner.py`) as a tool your agents call.
+Review the note, then share only its contents with your team in Alook. Keep
+`.env`, keys and other local files private. Ask which SQLite evidence distinguishes
+the two guest purchases. Record the actual reply before claiming a completed review.

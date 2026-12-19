@@ -1,11 +1,29 @@
-# HackSprint SG starter kit ðŸŽ„
+# TrialRun | Practice kit, milestones 1 and 2
 
-Beginner-friendly starter code for **Daytona HackSprint Singapore: End of Year Hack** (19 Dec 2026),
-hosted by AI Builders with NUS StartIT (NUS Computing Technopreneurship Society). One tiny working example per sponsor, plus a combo that joins them.
+Prepared before the Singapore HackSprint. Check [the event rules](https://luma.com/daytonasgdec) with the organisers before using pre-event code. Disclose any reuse. If building must start onsite, use this only for rehearsal and implement the entry there. The scripted tests are fixtures. Autonomous agents start in milestone 3.
 
-> New to coding? Follow the steps in order. Each script is short and has comments.
+## Team workflow
 
-## 1. Get your credits
+Use the root of the team checkout on branch `practice/trialrun-review`. The numbered scripts adapt the [HackSprint SG starter](https://github.com/TeckTinkerere/hacksprint-sg-starter) for pre-event practice. Each teammate needs their own environment. Follow the platform setup below first.
+
+| Step | Script | Purpose |
+|---|---|---|
+| 00 | 00_check_setup.py | Check package versions, settings and Chromium locally |
+| 01 | 01_qwen_hello.py | Send a short Qwen Cloud probe or an optional quoted question |
+| 02 | 02_daytona_run_code.py | Run scripted Chromium checkouts in a disposable Daytona v2 sandbox |
+| 03 | 03_nosana_chat.py | Send a short Nosana probe or an optional quoted question |
+| 04 | 04_alook.py | Build a local review note from report.json. See [Alook setup](04_alook.md) |
+| 05 | 05_combo_code_runner.py | Run 00, backend tests, browser tests and 04 locally |
+
+Run all local checks from PowerShell with the first command or macOS Terminal with the second.
+
+    .\.venv\Scripts\python.exe 05_combo_code_runner.py
+
+    ./.venv/bin/python 05_combo_code_runner.py
+
+Steps 01, 02 and 03 use sponsor credits. Adding --live to step 05 runs those checks after the local tests. It tries every configured provider and exits unsuccessfully if any check fails or is skipped. Alook review requires a separate manual handoff. Only fixed practice code is executed in Daytona.
+
+## Workshop resources
 
 | Sponsor | Claim |
 |---|---|
@@ -14,56 +32,125 @@ hosted by AI Builders with NUS StartIT (NUS Computing Technopreneurship Society)
 | Qwen Cloud | https://qr.mohdaslam.dev/r/hs-qwen |
 | Alook | alook.ai, code on the Alook credits slide |
 
-## 2. Set up (5 minutes)
+## Run the shop on macOS or Windows
 
-You need Python 3.10+ and Git. For Alook you also need Node.js 22.12+.
+Open the folder containing `shop.py` in VS Code and choose **Terminal > New Terminal**. Follow the steps for your operating system. Create a fresh `.venv` on each computer.
 
-```bash
-git clone https://github.com/TeckTinkerere/hacksprint-sg-starter.git
-cd hacksprint-sg-starter
-python -m venv .venv
-# Windows:      .venv\Scripts\activate
-# Mac / Linux:  source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env        # Windows: copy .env.example .env
-```
+### macOS (Terminal or zsh)
 
-Open `.env` and paste your keys. **Never commit `.env` or share your keys.**
+**Quick start** ? If Python 3 is installed, run `python3 shop.py` and open [guest checkout](http://127.0.0.1:8765/?mode=guest). The shop alone needs no extra packages. Press **Control+C** before starting another instance.
 
-```bash
-python 00_check_setup.py
-```
+For the full kit, check `python3.12 --version`. If the command is missing, install Python 3.12 using the [Python macOS installer](https://www.python.org/downloads/macos/) and reopen Terminal. If you already use Homebrew, you can run `brew install python@3.12` instead.
 
-## 3. Try each sponsor
+Run these setup commands once per Mac.
 
-| Step | File | What it does |
-|---|---|---|
-| 1 | `01_qwen_hello.py` | Ask a Qwen model a question |
-| 2 | `02_daytona_run_code.py` | Run Python in a safe Daytona sandbox |
-| 3 | `03_nosana_chat.py` | Chat with an open model on Nosana GPUs |
-| 4 | `04_alook.md` | Start Alook and build your agent team |
-| 5 | `05_combo_code_runner.py` | Qwen writes code, Daytona runs it, Nosana explains |
+    python3.12 -m venv .venv
+    ./.venv/bin/python -m pip install -r requirements.txt
+    ./.venv/bin/python -m pip check
+    ./.venv/bin/python -m playwright install chromium --only-shell
 
-```bash
-python 01_qwen_hello.py "Give me 3 hackathon ideas about food waste"
-python 05_combo_code_runner.py "What is the 30th Fibonacci number?"
-```
+Start the shop with this command each time.
 
-## 4. Pick an idea
+    ./.venv/bin/python shop.py
 
-See [IDEAS.md](IDEAS.md). Teams that use more sponsors well stand out to judges.
+In VS Code, press **Cmd+Shift+P**, select **Python: Select Interpreter**, and choose `.venv/bin/python`. The commands use the environment directly, so activation is optional.
 
-## Troubleshooting
+### Windows (PowerShell)
 
-- **`[missing] ..._API_KEY`**: paste that key into `.env`.
-- **401 / unauthorized**: the key is wrong or has no credits yet. Check you redeemed your credits.
-- **Qwen model not found**: change `QWEN_MODEL` in `.env` to a model listed in your Qwen Cloud console.
-- **Nosana model not found**: set `NOSANA_MODEL` to the exact model name in your Nosana dashboard.
-- **`pip` not found on Windows**: use `python -m pip install -r requirements.txt`.
-- Still stuck? Ask a mentor or the host. That's what we're here for.
+Open PowerShell in this folder. The shop uses only the standard library. For the full practice kit use Python 3.12. The pinned packages require Python 3.10 or newer. If .venv already exists and dependencies are installed, skip setup.
 
-## Stay in the loop
+    & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m pip check
+    .\.venv\Scripts\python.exe -m playwright install chromium --only-shell
 
-AI Builders: Instagram & X [@theaibuilders](https://www.instagram.com/theaibuilders/) · [LinkedIn](https://www.linkedin.com/company/theaibuilders) · [TikTok](https://www.tiktok.com/@theaibuildersdev) · [YouTube](https://www.youtube.com/@aibuildersdev) · Upcoming events: https://qr.mohdaslam.dev/r/aib-events
+In VS Code use Python > Select Interpreter and choose .venv. No activation or system PATH changes are needed. Start one shop instance.
 
-Not official sponsor code. Check each sponsor's docs for the latest details.
+    .\.venv\Scripts\python.exe shop.py
+
+### Try the checkout scenarios
+
+Open [the practice shop](http://127.0.0.1:8765/). Keep this terminal open. Ctrl+C stops it. On Windows you can also double-click Start-Windows.bat and refresh if the browser opens first. Use a second terminal in this folder for the other commands.
+
+| Try this | Expected behaviour |
+|---|---|
+| [Registration wall](http://127.0.0.1:8765/?mode=wall) | A shopper who refuses registration cannot finish. Registration creates a synthetic account without personal details. |
+| [Guest](http://127.0.0.1:8765/?mode=guest) | Choose Continue as guest. A completed order creates no account. |
+| [Silent signup](http://127.0.0.1:8765/?mode=silent) | Choose Continue as guest. The receipt says guest but the mock store creates an account. |
+| [Long path](http://127.0.0.1:8765/?mode=guest&flow=long) | Three extra screens push the purchase past a five-action budget. |
+
+Try Arc 01 at S$45. Checkout adds S$8 delivery, exceeding a S$50 total budget. Drift 02 fits at S$47. The bag holds one product at a time. A new selection replaces the old one.
+
+After each payment, run the following in the second terminal to inspect the latest receipt and account count. Check the receipt ID matches the one on screen. A blocked attempt has no new receipt.
+
+**macOS**
+
+    ./.venv/bin/python verify.py
+
+**Windows**
+
+    .\.venv\Scripts\python.exe verify.py
+
+For a specific attempt, open the browser developer console on the shop tab and enter `run` before reloading. Replace `YOUR_RUN_ID` below with the UUID without quotes. Use it even for blocked attempts, since the default command shows the latest completed purchase.
+
+**macOS**
+
+    ./.venv/bin/python verify.py YOUR_RUN_ID
+
+**Windows**
+
+    .\.venv\Scripts\python.exe verify.py YOUR_RUN_ID
+
+Compare a guest purchase with silent signup. Both receipts say guest. The verifier checks the submitted registration choice, order account link and actual SQLite account count for the run. A guest with either an account link or a new account fails. Older orders without a saved choice return UNKNOWN. NO ORDER can also mean an unknown ID. Confirm the wall in the browser.
+
+## Local regression checks
+
+**macOS**
+
+    ./.venv/bin/python test_store.py
+    ./.venv/bin/python smoke.py
+
+**Windows**
+
+    .\.venv\Scripts\python.exe test_store.py
+    .\.venv\Scripts\python.exe smoke.py
+
+The first command checks order validation, duplicate requests and independent account evidence. The second runs eight scripted Chromium journeys with separate browser contexts and run IDs in a temporary database. It checks the registration wall, explicit signup, both guest outcomes, the long flow and switching to Drift. It continues beyond action five to test the entire long checkout. No AI decisions are involved.
+
+Inspect latest.png, blocked.png, guest.png, silent.png and report.json. With shop.py running, [view the catalogue screenshot](http://127.0.0.1:8765/latest.png). The temporary database is discarded after testing. Use verify.py for the persistent practice shop only.
+
+### Live provider checks
+
+Live requests may use sponsor credits. Copy the template once, then fill in the private .env file locally with the workshop keys and model IDs. Never share or commit it. The numbered scripts read the root settings through common.py. Existing environment variables take precedence.
+
+**macOS**
+
+    cp -n .env.example .env
+
+**Windows**
+
+    if (!(Test-Path .env)) { Copy-Item .env.example .env }
+
+Run the appropriate check from this folder.
+
+**macOS**
+
+    ./.venv/bin/python cloud.py models
+    ./.venv/bin/python cloud.py browser
+
+**Windows**
+
+    .\.venv\Scripts\python.exe cloud.py models
+    .\.venv\Scripts\python.exe cloud.py browser
+
+The first command checks for non-empty chat replies from both providers using the Singapore Qwen endpoint and Nosana inference. The second creates one Daytona v2 sandbox, sends only the fixture files, installs Chromium and Playwright, runs the scripted tests, downloads artifacts to daytona-results and requests deletion in a finally block. Check the dashboard after any interruption. The tested sandbox setup uses Python 3.10+, venv, apt, outbound package access and root or passwordless sudo to install libatomic1 if missing and Chromium dependencies. If installation fails, ask for the workshop browser image. The sandbox receives only the shop, catalogue, HTML, smoke tests and verifier. Local artifacts stay separate.
+
+### Verification and scope
+
+Chromium and SQLite checks passed on Windows during practice. The macOS instructions have not yet been tested on a Mac. A live Daytona sandbox passed all eight scripted journeys. Four screenshots and report.json were downloaded and sandbox deletion was confirmed. Nosana returned a response in the original practice checkout. Qwen Cloud and Alook review remain unverified. Confirm sponsor requirements and practice code eligibility with the organisers. No real payments, autonomous customers or deployment are included.
+
+### References
+
+[Daytona quickstart](https://www.daytona.com/docs/quickstart) Â· [Qwen Singapore](https://docs.qwencloud.com/developer-guides/getting-started/singapore-regional-access-information) Â· [Nosana inference](https://learn.nosana.com/llm/)
+
+[Inspector](https://github.com/wlu03/Inspector) inspired browser interaction. [A/B GPT](https://github.com/RogutKuba/daytona-hackathon) inspired paired runs. The practice fixture focuses on checking the customer promise against stored account changes.
