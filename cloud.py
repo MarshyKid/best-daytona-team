@@ -14,7 +14,11 @@ def browser():
             box.fs.write_bytes('/tmp/'+name,Path(name).read_bytes())
         for cmd in [
             'cd /tmp && python3 -m venv env && env/bin/pip install -q playwright=='+version('playwright'),
-            'cd /tmp && env/bin/python -m playwright install chromium --only-shell',
+            # Playwright's bundled Node needs libatomic before it can install Chromium.
+            'if ! python3 -c "import ctypes; ctypes.CDLL(\'libatomic.so.1\')" 2>/dev/null; then '
+            'if [ "$(id -u)" = 0 ]; then apt-get update -qq && apt-get install -y libatomic1; '
+            'else sudo -n apt-get update -qq && sudo -n apt-get install -y libatomic1; fi; fi',
+            'cd /tmp && env/bin/python -m playwright install --with-deps chromium --only-shell',
             'cd /tmp && env/bin/python smoke.py']:
             print(cmd,flush=True)
             res=box.process.run(cmd,execution_timeout=150,timeout=165)

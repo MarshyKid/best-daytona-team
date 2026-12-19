@@ -2,7 +2,30 @@
 
 Prepared before the Singapore HackSprint. Check [the event rules](https://luma.com/daytonasgdec) with the organisers before using pre-event code. Disclose any reuse. If building must start onsite, use this only for rehearsal and implement the entry there. The scripted tests are fixtures. Autonomous agents start in milestone 3.
 
-## Run the shop first
+## Run the shop on macOS or Windows
+
+Open the folder containing `shop.py` in VS Code and choose **Terminal > New Terminal**. Follow the steps for your operating system. Create a fresh `.venv` on each computer.
+
+### macOS (Terminal or zsh)
+
+**Quick start** ? If Python 3 is installed, run `python3 shop.py` and open [guest checkout](http://127.0.0.1:8765/?mode=guest). The shop alone needs no extra packages. Press **Control+C** before starting another instance.
+
+For the full kit, check `python3.12 --version`. If the command is missing, install Python 3.12 using the [Python macOS installer](https://www.python.org/downloads/macos/) and reopen Terminal. If you already use Homebrew, you can run `brew install python@3.12` instead.
+
+Run these setup commands once per Mac.
+
+    python3.12 -m venv .venv
+    ./.venv/bin/python -m pip install -r requirements.txt
+    ./.venv/bin/python -m pip check
+    ./.venv/bin/python -m playwright install chromium --only-shell
+
+Start the shop with this command each time.
+
+    ./.venv/bin/python shop.py
+
+In VS Code, press **Cmd+Shift+P**, select **Python: Select Interpreter**, and choose `.venv/bin/python`. The commands use the environment directly, so activation is optional.
+
+### Windows (PowerShell)
 
 Open PowerShell in this folder. The shop uses only the standard library. For the full practice kit use Python 3.12. The pinned packages require Python 3.10 or newer. If .venv already exists and dependencies are installed, skip setup.
 
@@ -15,7 +38,9 @@ In VS Code use Python > Select Interpreter and choose .venv. No activation or sy
 
     .\.venv\Scripts\python.exe shop.py
 
-Open [the practice shop](http://127.0.0.1:8765/). Keep this terminal open. Ctrl+C stops it. On Windows you can also double-click Start-Windows.bat and refresh if the browser opens first. Use a second terminal in this folder for the other commands. If Windows only recognises py, replace python with py.
+### Try the checkout scenarios
+
+Open [the practice shop](http://127.0.0.1:8765/). Keep this terminal open. Ctrl+C stops it. On Windows you can also double-click Start-Windows.bat and refresh if the browser opens first. Use a second terminal in this folder for the other commands.
 
 | Try this | Expected behaviour |
 |---|---|
@@ -28,15 +53,34 @@ Try Arc 01 at S$45. Checkout adds S$8 delivery, exceeding a S$50 total budget. D
 
 After each payment, run the following in the second terminal to inspect the latest receipt and account count. Check the receipt ID matches the one on screen. A blocked attempt has no new receipt.
 
+**macOS**
+
+    ./.venv/bin/python verify.py
+
+**Windows**
+
     .\.venv\Scripts\python.exe verify.py
 
-For a specific attempt, open the browser developer console on the shop tab and enter run before reloading. Copy the UUID without quotes. Use it even for blocked attempts, since the default command shows the latest completed purchase.
+For a specific attempt, open the browser developer console on the shop tab and enter `run` before reloading. Replace `YOUR_RUN_ID` below with the UUID without quotes. Use it even for blocked attempts, since the default command shows the latest completed purchase.
+
+**macOS**
+
+    ./.venv/bin/python verify.py YOUR_RUN_ID
+
+**Windows**
 
     .\.venv\Scripts\python.exe verify.py YOUR_RUN_ID
 
 Compare a guest purchase with silent signup. Both receipts say guest. The verifier checks the submitted registration choice, order account link and actual SQLite account count for the run. A guest with either an account link or a new account fails. Older orders without a saved choice return UNKNOWN. NO ORDER can also mean an unknown ID. Confirm the wall in the browser.
 
 ## Local regression checks
+
+**macOS**
+
+    ./.venv/bin/python test_store.py
+    ./.venv/bin/python smoke.py
+
+**Windows**
 
     .\.venv\Scripts\python.exe test_store.py
     .\.venv\Scripts\python.exe smoke.py
@@ -49,18 +93,31 @@ Inspect latest.png, blocked.png, guest.png, silent.png and report.json. With sho
 
 Live requests may use sponsor credits. Copy the template once, then fill in the private .env file locally with the workshop keys and model IDs. Never share or commit it. Only cloud.py loads this file. Existing environment variables take precedence.
 
+**macOS**
+
+    cp -n .env.example .env
+
+**Windows**
+
     if (!(Test-Path .env)) { Copy-Item .env.example .env }
 
 Run the appropriate check from this folder.
 
-    .venv/Scripts/python.exe cloud.py models
-    .venv/Scripts/python.exe cloud.py browser
+**macOS**
 
-The first command checks for non-empty chat replies from both providers using the Singapore Qwen endpoint and Nosana inference. The second creates one Daytona v2 sandbox, sends only the fixture files, installs Chromium and Playwright, runs the scripted tests, downloads artifacts to daytona-results and requests deletion in a finally block. Check the dashboard after any interruption. Use a Linux image with Python 3.10+, venv, Chromium system libraries and outbound package access. If installation fails, ask for the workshop browser image. The sandbox receives only the shop, catalogue, HTML, smoke tests and verifier. Local artifacts stay separate.
+    ./.venv/bin/python cloud.py models
+    ./.venv/bin/python cloud.py browser
+
+**Windows**
+
+    .\.venv\Scripts\python.exe cloud.py models
+    .\.venv\Scripts\python.exe cloud.py browser
+
+The first command checks for non-empty chat replies from both providers using the Singapore Qwen endpoint and Nosana inference. The second creates one Daytona v2 sandbox, sends only the fixture files, installs Chromium and Playwright, runs the scripted tests, downloads artifacts to daytona-results and requests deletion in a finally block. Check the dashboard after any interruption. The tested sandbox setup uses Python 3.10+, venv, apt, outbound package access and root or passwordless sudo to install libatomic1 if missing and Chromium dependencies. If installation fails, ask for the workshop browser image. The sandbox receives only the shop, catalogue, HTML, smoke tests and verifier. Local artifacts stay separate.
 
 ### Verification and scope
 
-Local Chromium and SQLite checks passed during practice. The Daytona SDK interface and cleanup paths were checked with mocks only. Live provisioning, remote screenshots, model responses and Alook collaboration remain unverified. Confirm sponsor requirements and practice code eligibility with the organisers. No real payments, autonomous customers or deployment are included.
+Chromium and SQLite checks passed on Windows during practice. The macOS instructions have not yet been tested on a Mac. A live Daytona sandbox passed all eight scripted journeys. Four screenshots and report.json were downloaded and sandbox deletion was confirmed. Model responses and Alook collaboration remain unverified. Confirm sponsor requirements and practice code eligibility with the organisers. No real payments, autonomous customers or deployment are included.
 
 ### References
 
