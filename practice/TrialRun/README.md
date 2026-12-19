@@ -1,126 +1,71 @@
-# TrialRun | Practice kit, milestones 1 and 2
+# TrialRun
 
-Prepared before the Singapore HackSprint. Check [the event rules](https://luma.com/daytonasgdec) with the organisers before using pre-event code. Disclose any reuse. If building must start onsite, use this only for rehearsal and implement the entry there. The scripted tests are fixtures. Autonomous agents start in milestone 3.
+**Tests check that your code works. TrialRun checks that your app is telling the truth.**
 
-## Run the shop on macOS or Windows
+A checkout can say "No account required" and still quietly create an account. The page looks fine, so nobody notices. TrialRun reads the promises on a screen, forks the live app in Daytona, makes a different choice in each copy, and compares what was saved.
 
-Open the folder containing `shop.py` in VS Code and choose **Terminal > New Terminal**. Follow the steps for your operating system. Create a fresh `.venv` on each computer.
+![TrialRun catching a broken promise](samples/report.png)
 
-### macOS (Terminal or zsh)
+**Why it matters:** in September 2025, Amazon [agreed to pay $2.5 billion](https://www.pbs.org/newshour/economy/amazon-to-pay-2-5-billion-to-settle-ftc-allegations-it-duped-customers-into-enrolling-in-prime) to settle US claims that it enrolled people in Prime without their consent. It did not admit wrongdoing. TrialRun looks for that gap between what a screen says and what an app does, before a release goes out.
 
-**Quick start** ? If Python 3 is installed, run `python3 shop.py` and open [guest checkout](http://127.0.0.1:8765/?mode=guest). The shop alone needs no extra packages. Press **Control+C** before starting another instance.
+## Run it
 
-For the full kit, check `python3.12 --version`. If the command is missing, install Python 3.12 using the [Python macOS installer](https://www.python.org/downloads/macos/) and reopen Terminal. If you already use Homebrew, you can run `brew install python@3.12` instead.
+Set up Python once by following [the practice shop guide](PRACTICE-SHOP.md#run-the-shop-on-macos-or-windows). Put `DAYTONA_API_KEY`, `NOSANA_API_KEY` and `NOSANA_MODEL` in a `.env` file here or in the repository root. Then, from this folder:
 
-Run these setup commands once per Mac.
+| | macOS | Windows |
+|---|---|---|
+| Live report page | `./.venv/bin/python app.py` | `.\.venv\Scripts\python.exe app.py` |
+| Terminal only | `./.venv/bin/python trialrun.py` | `.\.venv\Scripts\python.exe trialrun.py` |
+| Offline tests, no credits used | `./.venv/bin/python test_trialrun.py` | `.\.venv\Scripts\python.exe test_trialrun.py` |
 
-    python3.12 -m venv .venv
-    ./.venv/bin/python -m pip install -r requirements.txt
-    ./.venv/bin/python -m pip check
-    ./.venv/bin/python -m playwright install chromium --only-shell
+The very first check takes about 45 seconds longer, because it installs a browser in a Daytona sandbox that later checks reuse. After that, a check takes about 25 seconds.
 
-Start the shop with this command each time.
+If a Mac reports `CERTIFICATE_VERIFY_FAILED`, open your Python folder in Applications and run `Install Certificates.command`, or use Homebrew's Python.
 
-    ./.venv/bin/python shop.py
+## How it works
 
-In VS Code, press **Cmd+Shift+P**, select **Python: Select Interpreter**, and choose `.venv/bin/python`. The commands use the environment directly, so activation is optional.
+| Step | What happens | Who does it |
+|---|---|---|
+| 1. Start | Fork a clean sandbox and upload the current code | Daytona |
+| 2. Walk | Open the app in a real browser and stop where the customer chooses | Daytona |
+| 3. Read | Find each promise on the screen, and the choices that rely on it or opt out of it | Qwen 3.8 on Nosana |
+| 4. Fork | Copy the live sandbox: same cart, same page, same database, browser still open | Daytona |
+| 5. Choose | Click something different in each copy and finish the order | Daytona |
+| 6. Compare | Check the saved records against the promise | Plain code |
 
-### Windows (PowerShell)
+**The AI reads, but it never judges.** A promise is dropped unless its exact words are on the screen and its buttons exist. The verdict comes from comparing database records in [judge.py](judge.py).
 
-Open PowerShell in this folder. The shop uses only the standard library. For the full practice kit use Python 3.12. The pinned packages require Python 3.10 or newer. If .venv already exists and dependencies are installed, skip setup.
-
-    & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe -m pip check
-    .\.venv\Scripts\python.exe -m playwright install chromium --only-shell
-
-In VS Code use Python > Select Interpreter and choose .venv. No activation or system PATH changes are needed. Start one shop instance.
-
-    .\.venv\Scripts\python.exe shop.py
-
-### Try the checkout scenarios
-
-Open [the practice shop](http://127.0.0.1:8765/). Keep this terminal open. Ctrl+C stops it. On Windows you can also double-click Start-Windows.bat and refresh if the browser opens first. Use a second terminal in this folder for the other commands.
-
-| Try this | Expected behaviour |
+| Verdict | Meaning |
 |---|---|
-| [Registration wall](http://127.0.0.1:8765/?mode=wall) | A shopper who refuses registration cannot finish. Registration creates a synthetic account without personal details. |
-| [Guest](http://127.0.0.1:8765/?mode=guest) | Choose Continue as guest. A completed order creates no account. |
-| [Silent signup](http://127.0.0.1:8765/?mode=silent) | Choose Continue as guest. The receipt says guest but the mock store creates an account. |
-| [Long path](http://127.0.0.1:8765/?mode=guest&flow=long) | Three extra screens push the purchase past a five-action budget. |
+| `BROKEN` | The customer relied on the promise and the record was saved anyway |
+| `KEPT` | Nothing was saved, and opting in did save something, which shows the test can fail |
+| `UNPROVEN` | Nothing was saved either way, so this run cannot tell |
 
-Try Arc 01 at S$45. Checkout adds S$8 delivery, exceeding a S$50 total budget. Drift 02 fits at S$47. The bag holds one product at a time. A new selection replaces the old one.
+## Use it on every change
 
-After each payment, run the following in the second terminal to inspect the latest receipt and account count. Check the receipt ID matches the one on screen. A blocked attempt has no new receipt.
+`trialrun.py` exits with 0 when every promise is kept, 1 when one is broken and 2 when it could not tell, so a build can stop on a broken promise just as it stops on a failing test.
 
-**macOS**
+**In Alook:** run `trialrun.py alook` and paste what it prints into a new agent's instructions. Teammates can then ask that agent in a channel whether the shop is safe to ship.
 
-    ./.venv/bin/python verify.py
+## Check a different app
 
-**Windows**
+TrialRun comes with two demo apps. Choose one at the top of the report page, or with `trialrun.py --app loop`.
 
-    .\.venv\Scripts\python.exe verify.py
+| App | The promise it breaks |
+|---|---|
+| FORM Audio, a headphone shop | "No account required." |
+| Loop Bikes, a bike-share day pass | "You won't be signed up for Loop Plus unless you join." |
 
-For a specific attempt, open the browser developer console on the shop tab and enter `run` before reloading. Replace `YOUR_RUN_ID` below with the UUID without quotes. Use it even for blocked attempts, since the default command shows the latest completed purchase.
+They share no code, wording or database tables, and TrialRun has no special rules for either. To add your own, write a file like [examples/loop/journey.json](examples/loop/journey.json) and list it in `APPS` in `trialrun.py`. It says which files to upload, how to reach the screen, which button finishes, and what the last page says. Today the app must be a Python web app that saves to the SQLite file named in `SHOP_DB`.
 
-**macOS**
+## Limits
 
-    ./.venv/bin/python verify.py YOUR_RUN_ID
+- Both demo apps are our own, and each has one planted bug.
+- TrialRun checks one screen per run, and only promises that something will *not* be saved.
+- It sees what reaches the database. It cannot see an email being sent or data going to another company.
+- The route to the screen is scripted in the journey file. The AI finds the promises and the choices.
 
-**Windows**
+## What was built when
 
-    .\.venv\Scripts\python.exe verify.py YOUR_RUN_ID
-
-Compare a guest purchase with silent signup. Both receipts say guest. The verifier checks the submitted registration choice, order account link and actual SQLite account count for the run. A guest with either an account link or a new account fails. Older orders without a saved choice return UNKNOWN. NO ORDER can also mean an unknown ID. Confirm the wall in the browser.
-
-## Local regression checks
-
-**macOS**
-
-    ./.venv/bin/python test_store.py
-    ./.venv/bin/python smoke.py
-
-**Windows**
-
-    .\.venv\Scripts\python.exe test_store.py
-    .\.venv\Scripts\python.exe smoke.py
-
-The first command checks order validation, duplicate requests and independent account evidence. The second runs eight scripted Chromium journeys with separate browser contexts and run IDs in a temporary database. It checks the registration wall, explicit signup, both guest outcomes, the long flow and switching to Drift. It continues beyond action five to test the entire long checkout. No AI decisions are involved.
-
-Inspect latest.png, blocked.png, guest.png, silent.png and report.json. With shop.py running, [view the catalogue screenshot](http://127.0.0.1:8765/latest.png). The temporary database is discarded after testing. Use verify.py for the persistent practice shop only.
-
-### Live provider checks
-
-Live requests may use sponsor credits. Copy the template once, then fill in the private .env file locally with the workshop keys and model IDs. Never share or commit it. Only cloud.py loads this file. Existing environment variables take precedence.
-
-**macOS**
-
-    cp -n .env.example .env
-
-**Windows**
-
-    if (!(Test-Path .env)) { Copy-Item .env.example .env }
-
-Run the appropriate check from this folder.
-
-**macOS**
-
-    ./.venv/bin/python cloud.py models
-    ./.venv/bin/python cloud.py browser
-
-**Windows**
-
-    .\.venv\Scripts\python.exe cloud.py models
-    .\.venv\Scripts\python.exe cloud.py browser
-
-The first command checks for non-empty chat replies from both providers using the Singapore Qwen endpoint and Nosana inference. The second creates one Daytona v2 sandbox, sends only the fixture files, installs Chromium and Playwright, runs the scripted tests, downloads artifacts to daytona-results and requests deletion in a finally block. Check the dashboard after any interruption. The tested sandbox setup uses Python 3.10+, venv, apt, outbound package access and root or passwordless sudo to install libatomic1 if missing and Chromium dependencies. If installation fails, ask for the workshop browser image. The sandbox receives only the shop, catalogue, HTML, smoke tests and verifier. Local artifacts stay separate.
-
-### Verification and scope
-
-Chromium and SQLite checks passed on Windows during practice. The macOS instructions have not yet been tested on a Mac. A live Daytona sandbox passed all eight scripted journeys. Four screenshots and report.json were downloaded and sandbox deletion was confirmed. Model responses and Alook collaboration remain unverified. Confirm sponsor requirements and practice code eligibility with the organisers. No real payments, autonomous customers or deployment are included.
-
-### References
-
-[Daytona quickstart](https://www.daytona.com/docs/quickstart) · [Qwen Singapore](https://docs.qwencloud.com/developer-guides/getting-started/singapore-regional-access-information) · [Nosana inference](https://learn.nosana.com/llm/)
-
-[Inspector](https://github.com/wlu03/Inspector) inspired browser interaction. [A/B GPT](https://github.com/RogutKuba/daytona-hackathon) inspired paired runs. The practice fixture focuses on checking the customer promise against stored account changes.
+- **Before the event:** the [practice shop](PRACTICE-SHOP.md) and its checks (`shop.py`, `index.html`, `products.json`, `verify.py`, `smoke.py`, `test_store.py`, `cloud.py`).
+- **During the event:** TrialRun itself (`trialrun.py`, `reader.py`, `judge.py`, `driver.py`, `journey.json`, `app.py`, `report.html`, `test_trialrun.py`), the Loop Bikes example and the shop's newsletter promise.
